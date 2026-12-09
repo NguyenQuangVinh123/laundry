@@ -23,14 +23,22 @@ export default function AppHeader({
           Thành viên
         </Link>
       </div>
-      <form action={logoutAction}>
-        <button
-          type="submit"
-          className="text-sm text-gray-600 hover:text-red-600 border border-gray-200 rounded-lg px-3 py-1.5"
+      <div className="flex items-center gap-2">
+        <Link
+          href="/account/password"
+          className="text-sm text-gray-600 hover:text-pink-600 border border-gray-200 rounded-lg px-3 py-1.5"
         >
-          Đăng xuất
-        </button>
-      </form>
+          Đổi mật khẩu
+        </Link>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="text-sm text-gray-600 hover:text-red-600 border border-gray-200 rounded-lg px-3 py-1.5"
+          >
+            Đăng xuất
+          </button>
+        </form>
+      </div>
     </header>
   );
 }
