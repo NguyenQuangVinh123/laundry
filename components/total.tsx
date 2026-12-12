@@ -90,7 +90,9 @@ export default function Total({
             isOpen ? "max-h-max opacity-100 p-4" : "max-h-0 opacity-0 p-0"
           } bg-white rounded-b-xl`}
         >
-          {totalByDateOfMonth.map((i, index) => (
+          {totalByDateOfMonth
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+            .map((i, index) => (
             <div
               key={index}
               className="flex justify-between py-3 border-b last:border-none text-gray-700"
