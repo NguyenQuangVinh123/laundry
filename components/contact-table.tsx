@@ -24,16 +24,18 @@ const ContactTable = async ({
   date: string;
   session: SessionUser;
 }) => {
-  const contacts = await getBills(query, date);
   const showTotals = canViewFinancialTotals(session.role);
   const showAnalytics = canViewAnalytics(session.role);
   const canManage = canManageBills(session.role);
   const canEdit = canEditBill(session.role);
   const showCreator = showTotals;
 
-  const totalMonth = showTotals ? await getTotalMonth() : 0;
-  const totalDate = showTotals ? await getTotalDate(date) : 0;
-  const totalByDateOfMonth = showTotals ? await getTotalByDayOfMonth() : [];
+  const [contacts, totalMonth, totalDate, totalByDateOfMonth] = await Promise.all([
+    getBills(query, date),
+    showTotals ? getTotalMonth() : Promise.resolve(0),
+    showTotals ? getTotalDate(date) : Promise.resolve(0),
+    showTotals ? getTotalByDayOfMonth() : Promise.resolve([]),
+  ]);
   const totalBill = contacts.length;
 
   return (

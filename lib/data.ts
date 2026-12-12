@@ -128,44 +128,47 @@ export const getTotalDate = async (date?: string) => {
   }
 };
 
+/**
+ * Tổng tiền + số bill theo từng ngày trong tháng hiện tại (UTC), từ ngày 1 đến hôm nay.
+ * Dùng 1 query GROUP BY thay vì ~60 query tuần tự.
+ */
 export const getTotalByDayOfMonth = async () => {
   try {
     const currentDate = new Date();
     const currentMonth = currentDate.getUTCMonth();
     const currentYear = currentDate.getUTCFullYear();
-    const currentDay = currentDate.getUTCDate(); // Get current day of the month
+    const currentDay = currentDate.getUTCDate();
+
+    const startOfMonth = new Date(Date.UTC(currentYear, currentMonth, 1, 0, 0, 0));
+    const startOfNextMonth = new Date(Date.UTC(currentYear, currentMonth + 1, 1, 0, 0, 0));
+
+    const rows = await prisma.$queryRaw<
+      { day: Date; total: number | null; count: bigint }[]
+    >`
+      SELECT date_trunc('day', "dateCreated") AS day,
+             COALESCE(SUM("amount"), 0) AS total,
+             COUNT(*) AS count
+      FROM "Bill"
+      WHERE "dateCreated" >= ${startOfMonth}
+        AND "dateCreated" < ${startOfNextMonth}
+      GROUP BY 1
+    `;
+
+    const byDay = new Map<number, { total: number; count: number }>();
+    for (const row of rows) {
+      byDay.set(new Date(row.day).getUTCDate(), {
+        total: Number(row.total ?? 0),
+        count: Number(row.count),
+      });
+    }
 
     const dailyTotals = [];
-
-    for (let day = 1; day <= currentDay; day++) { // Loop only up to the current day
-      const startOfDay = new Date(Date.UTC(currentYear, currentMonth, day, 0, 0, 0));
-      const endOfDay = new Date(Date.UTC(currentYear, currentMonth, day, 23, 59, 59, 999));
-
-      const totalAmount = await prisma.bill.aggregate({
-        _sum: {
-          amount: true,
-        },
-        where: {
-          dateCreated: {
-            gte: startOfDay,
-            lt: endOfDay,
-          },
-        },
-      });
-
-      const totalBill = await prisma.bill.count({
-        where: {
-          dateCreated: {
-            gte: startOfDay,
-            lt: endOfDay,
-          },
-        },
-      });
-
+    for (let day = 1; day <= currentDay; day++) {
+      const hit = byDay.get(day);
       dailyTotals.push({
-        date: startOfDay,
-        total: totalAmount._sum.amount || 0,
-        totalBill: totalBill,
+        date: new Date(Date.UTC(currentYear, currentMonth, day, 0, 0, 0)),
+        total: hit?.total ?? 0,
+        totalBill: hit?.count ?? 0,
       });
     }
 
